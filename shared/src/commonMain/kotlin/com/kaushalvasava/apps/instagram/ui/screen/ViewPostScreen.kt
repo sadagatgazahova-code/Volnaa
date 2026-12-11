@@ -1,20 +1,27 @@
 package com.kaushalvasava.apps.instagram.ui.screen
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import com.kaushalvasava.apps.instagram.models.BaseState
 import com.kaushalvasava.apps.instagram.ui.components.PostItem
 import com.kaushalvasava.apps.instagram.ui.navigation.NavigationItem
 import com.kaushalvasava.apps.instagram.viewmodel.HomeViewModel
@@ -27,40 +34,65 @@ fun ViewPostScreen(
     homeViewModel: HomeViewModel,
     navController: Navigator,
 ) {
-
-    val postState by remember {
-        mutableStateOf(homeViewModel.getPostById(postId))
+    val postsState by homeViewModel.posts.collectAsState()
+    val usersState by homeViewModel.users.collectAsState()
+    val post = (postsState as? BaseState.Success)?.data?.find { it.id == postId }
+    val user = post?.let { p ->
+        (usersState as? BaseState.Success)?.data?.find { it.id == p.userId }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         TopAppBar(
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.background,
+                titleContentColor = MaterialTheme.colorScheme.onBackground,
+            ),
             title = {
-                Text("Explore", fontSize = 16.sp)
+                Text(
+                    text = "Публикация",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
             },
             navigationIcon = {
-                IconButton(onClick = {
-                    navController.popBackStack()
-                }) {
+                IconButton(onClick = { navController.popBackStack() }) {
                     Icon(
-                        imageVector = Icons.Default.ArrowBack, contentDescription = "back",
+                        imageVector = Icons.Default.ArrowBack,
+                        contentDescription = "Назад",
+                        tint = MaterialTheme.colorScheme.primary,
                     )
                 }
-            }
+            },
         )
-        val post = postState
-        if (post != null) {
-            val user = homeViewModel.getUserById(post.userId)
-            if (user != null) {
-                PostItem(post, user, onImageClick = {
-                    navController.navigate(
-                        "${NavigationItem.Profile.route}/${user.id}"
-                    )
-                }) {
-                    //do something on more click
-                }
+
+        if (post != null && user != null) {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                PostItem(
+                    post = post,
+                    user = user,
+                    onImageClick = {
+                        navController.navigate("${NavigationItem.Profile.route}/${user.id}")
+                    },
+                    onMoreClick = {
+                        navController.navigate("${NavigationItem.Chat.route}/${user.id}")
+                    },
+                )
             }
         } else {
-            Text("No Post")
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Публикация не найдена",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

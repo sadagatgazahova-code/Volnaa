@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,8 +26,10 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -36,9 +39,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kaushalvasava.apps.instagram.models.ApiFailure
 import com.kaushalvasava.apps.instagram.models.BaseState
@@ -63,36 +66,61 @@ fun ViewStory(
     navController: Navigator,
 ) {
     val storyState by homeViewModel.stories.collectAsState()
-    var pageCount by remember {
-        mutableIntStateOf(1)
-    }
-    val pagerState = rememberPagerState(pageCount = {
-        pageCount
-    })
-    HorizontalPager(state = pagerState) { page ->
-        when (val state = storyState) {
-            is BaseState.Failed -> {
-                when (state.error) {
-                    is ApiFailure.Unknown -> CenterErrorText(msg = state.error.error)
-                }
-            }
+    val usersState by homeViewModel.users.collectAsState()
 
-            BaseState.Loading -> CenterCircularProgressBar()
-            is BaseState.Success -> {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    val stories = state.data.filter {
-                        it.userId == userId
-                    }
-                    pageCount = stories.size
-                    val user = homeViewModel.getUserById(stories[page].userId)
+    when (val state = storyState) {
+        is BaseState.Failed -> {
+            val msg = when (state.error) {
+                is ApiFailure.Unknown -> state.error.error
+            }
+            CenterErrorText(
+                msg = msg,
+                onRetry = { homeViewModel.getStories() },
+            )
+        }
+
+        BaseState.Loading -> CenterCircularProgressBar()
+
+        is BaseState.Success -> {
+            val stories = remember(state.data, userId) {
+                state.data.filter { it.userId == userId }
+            }
+            if (stories.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "История недоступна",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                val initialIndex = remember(stories, storyId) {
+                    stories.indexOfFirst { it.id == storyId }.coerceAtLeast(0)
+                }
+                val pagerState = rememberPagerState(
+                    initialPage = initialIndex,
+                    pageCount = { stories.size },
+                )
+                val allUsers = (usersState as? BaseState.Success)?.data.orEmpty()
+                HorizontalPager(state = pagerState) { page ->
+                    val currentStory = stories[page]
+                    val user = allUsers.find { it.id == currentStory.userId }
                     if (user != null) {
-                        StoryItem(stories[page], user, {
-                            navController.navigate(
-                                "${NavigationItem.Profile.route}/${user.id}"
-                            )
-                        }) {
-                            navController.popBackStack()
-                        }
+                        StoryItem(
+                            story = currentStory,
+                            user = user,
+                            onImageClick = {
+                                navController.navigate("${NavigationItem.Profile.route}/${user.id}")
+                            },
+                            onMoreClick = {
+                                navController.popBackStack()
+                            },
+                        )
                     }
                 }
             }
@@ -107,163 +135,107 @@ fun StoryItem(
     onImageClick: () -> Unit,
     onMoreClick: () -> Unit,
 ) {
-    var likes by remember {
-        mutableIntStateOf(story.likeCount)
-    }
-    var isTouched by remember {
-        mutableStateOf(true)
-    }
-    Box(modifier = Modifier.fillMaxSize()) {
+    var likes by remember(story.id) { mutableIntStateOf(story.likeCount) }
+    var isTouched by remember { mutableStateOf(true) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+    ) {
         KamelImage(
-            asyncPainterResource(story.image),
+            resource = asyncPainterResource(story.image),
             contentDescription = null,
             modifier = Modifier
                 .fillMaxSize()
-                .clickable {
-                    isTouched = !isTouched
-                },
-            contentScale = ContentScale.FillBounds
+                .clickable { isTouched = !isTouched },
+            contentScale = ContentScale.Crop,
         )
+
         AnimatedVisibility(
             visible = isTouched,
             enter = slideInVertically(),
             exit = slideOutVertically(),
-            modifier = Modifier
-                .fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
-                Modifier
+                modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .background(Color.Black.copy(alpha = 0.35f))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 CircularImage(
                     imageUrl = user.profileImage,
-                    imageSize = 40.dp,
-                    modifier = Modifier
-                        .padding(vertical = 4.dp, horizontal = 8.dp)
-                        .clickable {
-                            onImageClick()
-                        }
+                    imageSize = 38.dp,
+                    name = user.name,
+                    modifier = Modifier.clickable(onClick = onImageClick),
                 )
+                Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    user.name,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.weight(1f)
+                    text = user.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
+                    modifier = Modifier.weight(1f),
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                IconButton(onClick = { onMoreClick() }) {
+                IconButton(onClick = onMoreClick) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = null,
-                        Modifier
-                            .padding(8.dp)
-
+                        contentDescription = "Закрыть",
+                        tint = Color.White,
                     )
                 }
             }
         }
+
         AnimatedVisibility(
             visible = isTouched,
-            enter = fadeIn() + slideInVertically(initialOffsetY = {
-                it / 2
-            }),
-            exit = fadeOut() + slideOutVertically(targetOffsetY = {
-                it / 2
-            }),
+            enter = fadeIn() + slideInVertically(initialOffsetY = { it / 2 }),
+            exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 2 }),
             modifier = Modifier
                 .fillMaxWidth()
-                .align(Alignment.BottomCenter)
+                .align(Alignment.BottomCenter),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
-                    .padding(bottom = 8.dp),
-                horizontalArrangement = Arrangement.Center
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
             ) {
-                var isFavorite by remember { mutableStateOf(false) }
-                var text by remember {
-                    mutableStateOf("")
+                var isFavorite by remember(story.id) { mutableStateOf(false) }
+                var text by remember(story.id) { mutableStateOf("") }
+
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    TextField(
+                        value = text,
+                        onValueChange = { text = it },
+                        singleLine = true,
+                        placeholder = { Text("Ответить") },
+                        colors = TextFieldDefaults.textFieldColors(
+                            containerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
-                TextField(
-                    value = text,
-                    placeholder = {
-                        Text("Comment")
-                    },
-                    onValueChange = {
-                        text = it
-                    },
-                    modifier = Modifier.clip(RoundedCornerShape(16.dp))
-                )
+
                 ToggleIconButton(
+                    enableTint = MaterialTheme.colorScheme.primary,
                     enableIcon = Icons.Filled.Favorite,
                     disableIcon = Icons.Filled.FavoriteBorder,
                     initialState = isFavorite,
                     onCheckedChange = {
-                        if (isFavorite)
-                            likes--
-                        else
-                            likes++
+                        if (isFavorite) likes-- else likes++
                         isFavorite = !isFavorite
-                    }
+                    },
                 )
-//                IconToggleButton(
-//                    checked = isFavorite,
-//                    onCheckedChange = {
-//                        if (isFavorite)
-//                            likes--
-//                        else
-//                            likes++
-//                        isFavorite = !isFavorite
-//                    },
-//                    modifier = Modifier
-//                        .padding(start = 8.dp)
-//                        .clip(CircleShape)
-//                        .background(Color.LightGray)
-//                ) {
-//                    val transition = updateTransition(isFavorite, label = "favorite")
-//                    val tint by animateColorAsState(
-//                        targetValue = if (isFavorite) Color.Red else Color.Black,
-//                        label = "tint"
-//                    )
-//                    // om below line we are specifying transition
-//                    val size by transition.animateDp(
-//                        transitionSpec = {
-//                            // on below line we are specifying transition
-//                            if (false isTransitioningTo true) {
-//                                // on below line we are specifying key frames
-//                                keyframes {
-//                                    // on below line we are specifying animation duration
-//                                    durationMillis = 1000
-//                                    // on below line we are specifying animations.
-//                                    30.dp at 0 with LinearOutSlowInEasing // for 0-15 ms
-//                                    35.dp at 15 with FastOutLinearInEasing // for 15-75 ms
-//                                    40.dp at 75 // ms
-//                                    35.dp at 150 // ms
-//                                }
-//                            } else {
-//                                spring(stiffness = Spring.StiffnessVeryLow)
-//                            }
-//                        },
-//                        label = "Size"
-//                    ) {
-//                        if (it)
-//                            30.dp
-//                        else
-//                            30.dp
-//                    }
-//                    Icon(
-//                        tint = tint,
-//                        painter = if (isFavorite) {
-//                            rememberVectorPainter(image = Icons.Filled.Favorite)
-//                        } else {
-//                            rememberVectorPainter(image = Icons.Filled.FavoriteBorder)
-//                        },
-//                        contentDescription = null,
-//                        modifier = Modifier
-//                            .size(size)
-//                    )
-//                }
             }
         }
     }

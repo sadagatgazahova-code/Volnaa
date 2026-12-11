@@ -3,8 +3,10 @@ package com.kaushalvasava.apps.instagram.repos
 import com.kaushalvasava.apps.instagram.api.InstagramApiImpl
 import com.kaushalvasava.apps.instagram.models.BaseResponse
 import com.kaushalvasava.apps.instagram.models.EncryptedChatMessage
+import com.kaushalvasava.apps.instagram.models.LoginRequest
 import com.kaushalvasava.apps.instagram.models.Notification
 import com.kaushalvasava.apps.instagram.models.Post
+import com.kaushalvasava.apps.instagram.models.RegisterRequest
 import com.kaushalvasava.apps.instagram.models.SendEncryptedMessageRequest
 import com.kaushalvasava.apps.instagram.models.SessionRequest
 import com.kaushalvasava.apps.instagram.models.SessionResponse
@@ -31,6 +33,40 @@ class HomeRepo(private val instagramApiImpl: InstagramApiImpl) {
                 publicKey = publicKeyBase64,
             )
         )
+    }
+
+    suspend fun register(
+        username: String,
+        password: String,
+        displayName: String,
+        publicKeyBase64: String,
+    ): SessionResponse {
+        return instagramApiImpl.register(
+            RegisterRequest(
+                username = username,
+                password = password,
+                displayName = displayName.ifBlank { username },
+                publicKey = publicKeyBase64,
+            )
+        )
+    }
+
+    suspend fun login(
+        username: String,
+        password: String,
+        publicKeyBase64: String,
+    ): SessionResponse {
+        return instagramApiImpl.login(
+            LoginRequest(
+                username = username,
+                password = password,
+                publicKey = publicKeyBase64,
+            )
+        )
+    }
+
+    suspend fun logout() {
+        instagramApiImpl.logout()
     }
 
     suspend fun getUserResponse(): BaseResponse<User> {

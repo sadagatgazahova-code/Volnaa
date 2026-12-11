@@ -2,16 +2,18 @@ package com.kaushalvasava.apps.instagram.ui.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -19,11 +21,13 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,14 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,34 +61,64 @@ fun MiddlePart(
     modifier: Modifier = Modifier,
     navController: Navigator,
 ) {
-    Column(modifier = modifier) {
-        Row(
-            verticalAlignment = CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            CircularImage(
-                imageUrl = user.profileImage,
-                imageSize = 80.dp
-            )
-            StateInfo(modifier = Modifier.weight(7f), user, navController)
-        }
+    Row(
+        verticalAlignment = CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        CircularImage(
+            imageUrl = user.profileImage,
+            imageSize = 76.dp,
+            isBorderVisible = true,
+            name = user.name,
+        )
+        StateInfo(
+            modifier = Modifier.weight(1f),
+            user = user,
+            navController = navController,
+        )
     }
 }
 
 @Composable
-fun StateInfo(modifier: Modifier, user: User, navController: Navigator) {
-    StateItem("Posts", user.postIds.size.toString(), modifier)
-    StateItem("Followers", user.followerIds.size.toString(), modifier.clickable {
-        navController.navigate(
-            "${NavigationItem.Followers.route}/false/${user.id}"
+fun StateInfo(
+    modifier: Modifier,
+    user: User,
+    navController: Navigator,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = CenterVertically,
+    ) {
+        StateItem(
+            desc = "Посты",
+            count = user.postIds.size.toString(),
+            modifier = Modifier.weight(1f),
         )
-    })
-    StateItem("Following", user.followingIds.size.toString(), modifier.clickable {
-        navController.navigate(
-            "${NavigationItem.Followers.route}/true/${user.id}"
+        StateItem(
+            desc = "Подписчики",
+            count = user.followerIds.size.toString(),
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(10.dp))
+                .clickable {
+                    navController.navigate("${NavigationItem.Followers.route}/false/${user.id}")
+                }
+                .padding(vertical = 4.dp),
         )
-    })
+        StateItem(
+            desc = "Подписки",
+            count = user.followingIds.size.toString(),
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(10.dp))
+                .clickable {
+                    navController.navigate("${NavigationItem.Followers.route}/true/${user.id}")
+                }
+                .padding(vertical = 4.dp),
+        )
+    }
 }
 
 @Composable
@@ -100,19 +129,21 @@ fun StateItem(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceAround,
-        modifier = modifier
+        verticalArrangement = Arrangement.Center,
+        modifier = modifier,
     ) {
         Text(
             text = count,
-            fontSize = 18.sp,
+            style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
-            fontFamily = FontFamily.SansSerif
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
             text = desc,
-            fontSize = 14.sp,
-            fontFamily = FontFamily.SansSerif
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -122,61 +153,35 @@ fun ProfileDescription(
     displayName: String,
     description: String,
     url: String?,
-    followedBy: List<String>,
-    otherCount: Int,
+    followedBy: List<String> = emptyList(),
+    otherCount: Int = 0,
     modifier: Modifier = Modifier,
 ) {
-    val letterSpacing = 0.5.sp
-    val lineHeight = 16.sp
     Column(
-        modifier = modifier
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
             text = displayName,
+            style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
-            letterSpacing = letterSpacing,
-            lineHeight = lineHeight
+            color = MaterialTheme.colorScheme.onSurface,
         )
-        Text(
-            text = description,
-            letterSpacing = letterSpacing,
-            lineHeight = lineHeight
-        )
-        if (url != null) {
+        if (description.isNotBlank()) {
             Text(
-                text = url,
-                fontWeight = FontWeight.Normal,
-                color = Color.Blue.copy(alpha=0.6f),
-                letterSpacing = letterSpacing,
-                lineHeight = lineHeight,
-                fontSize = 14.sp,
-                modifier = Modifier.clickable {
-                    //openTab(context, url)
-                }
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (followedBy.isNotEmpty()) {
-            Text(text = buildAnnotatedString {
-                val boldStyle = SpanStyle(
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 16.sp
-                )
-                append("Followed by ")
-                followedBy.forEachIndexed { index, name ->
-                    pushStyle(boldStyle)
-                    append(name)
-                    pop()
-                    if (index < followedBy.size - 1) {
-                        append(", ")
-                    }
-                    if (otherCount > 2) {
-                        append(" and ")
-                        pushStyle(boldStyle)
-                        append("$otherCount others")
-                    }
-                }
-            })
+        if (!url.isNullOrBlank()) {
+            Text(
+                text = url,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -185,59 +190,49 @@ fun ProfileDescription(
 fun ButtonSection(
     modifier: Modifier = Modifier,
     userType: UserType,
+    onPrimaryClick: () -> Unit = {},
+    onSecondaryClick: () -> Unit = {},
 ) {
-    val minWidth = 130.dp
     val firstText = when (userType) {
-        UserType.FOLLOWING -> {
-            "Following"
-        }
+        UserType.FOLLOWING -> "Вы подписаны"
+        UserType.FOLLOWER -> "Подписаться"
+        UserType.ADMIN -> "Аккаунт"
+    }
+    val secondText = if (userType == UserType.ADMIN) "Сервер" else "Написать"
 
-        UserType.FOLLOWER -> {
-            "Follow"
-        }
-
-        else -> {
-            "Edit profile"
-        }
-    }
-    val middleText = if (userType == UserType.ADMIN) {
-        "Share profile"
+    val firstBg = if (userType == UserType.FOLLOWER || userType == UserType.ADMIN) {
+        MaterialTheme.colorScheme.primary
     } else {
-        "Message"
+        MaterialTheme.colorScheme.surfaceVariant
+    }
+    val firstContent = if (userType == UserType.FOLLOWER || userType == UserType.ADMIN) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        MaterialTheme.colorScheme.onSurface
     }
 
-    val firstBtnColor = if (userType == UserType.FOLLOWER) {
-        Color.Blue.copy(alpha=0.6f)
-    } else {
-        MaterialTheme.colorScheme.inverseOnSurface
-    }
-    val followTextColor = if (userType == UserType.FOLLOWER) {
-        Color.White
-    } else {
-        MaterialTheme.colorScheme.onBackground
-    }
     Row(
-        horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = modifier
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier.fillMaxWidth(),
     ) {
         ActionButton(
             text = firstText,
-            backgroundColor = firstBtnColor,
-            textColor = followTextColor,
+            backgroundColor = firstBg,
+            textColor = firstContent,
             modifier = Modifier
-                .defaultMinSize(
-                    minWidth = minWidth
-                )
+                .weight(1f)
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(onClick = onPrimaryClick),
         )
         ActionButton(
-            text = middleText,
+            text = secondText,
+            backgroundColor = MaterialTheme.colorScheme.primaryContainer,
+            textColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            icon = if (userType != UserType.ADMIN) Icons.Default.Chat else null,
             modifier = Modifier
-                .defaultMinSize(
-                    minWidth = minWidth
-                )
-        )
-        ActionButton(
-            icon = Icons.Default.KeyboardArrowDown,
+                .weight(1f)
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(onClick = onSecondaryClick),
         )
     }
 }
@@ -246,31 +241,37 @@ fun ButtonSection(
 fun ActionButton(
     modifier: Modifier = Modifier,
     text: String? = null,
-    backgroundColor: Color = MaterialTheme.colorScheme.inverseOnSurface,
+    backgroundColor: Color = MaterialTheme.colorScheme.surfaceVariant,
     icon: ImageVector? = null,
-    textColor: Color = MaterialTheme.colorScheme.onBackground,
+    textColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     Row(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = CenterVertically,
         modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(backgroundColor)
-            .padding(4.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = textColor,
+                modifier = Modifier.size(18.dp),
+            )
+            if (text != null) {
+                Spacer(modifier = Modifier.width(6.dp))
+            }
+        }
         if (text != null) {
             Text(
                 text = text,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
-                color = textColor
-            )
-        }
-        if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground
+                color = textColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -280,29 +281,37 @@ fun ActionButton(
 fun HighlightSection(
     modifier: Modifier = Modifier,
     highlights: List<Story>,
-    navController: Navigator
+    navController: Navigator,
 ) {
-    LazyRow(modifier = modifier.padding(start = 8.dp)) {
-        items(highlights) {
+    if (highlights.isEmpty()) return
+    LazyRow(
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        items(highlights, key = { it.id }) { story ->
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .padding(horizontal = 8.dp)
-                    .clickable {
-                        navController.navigate("${NavigationItem.ViewStory.route}/${it.id}/${it.userId}")
-                    }
+                modifier = Modifier.clickable {
+                    navController.navigate("${NavigationItem.ViewStory.route}/${story.id}/${story.userId}")
+                },
             ) {
                 CircularImage(
-                    imageUrl = it.image,
-                    imageSize = 65.dp,
-                    contentScale = ContentScale.Crop
+                    imageUrl = story.image,
+                    imageSize = 60.dp,
+                    isBorderVisible = true,
+                    contentScale = ContentScale.Crop,
+                    name = story.name,
                 )
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = it.name ?: "",
+                    text = story.name.orEmpty(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
-                    maxLines = 1
+                    maxLines = 1,
                 )
             }
         }
@@ -315,42 +324,45 @@ fun PostTabView(
     imageWithText: List<Pair<String, ImageVector>>,
     onTabSelected: (selectedIndex: Int) -> Unit,
 ) {
-    var selectedTabIndex by remember {
-        mutableIntStateOf(0)
-    }
+    var selectedTabIndex by remember { mutableIntStateOf(0) }
 
-    val inactiveColor = Color.Gray
     TabRow(
         selectedTabIndex = selectedTabIndex,
         containerColor = Color.Transparent,
-        contentColor = Color.Black,
-        modifier = modifier.padding(vertical = 1.dp)
+        contentColor = MaterialTheme.colorScheme.primary,
+        indicator = { tabPositions ->
+            if (selectedTabIndex < tabPositions.size) {
+                TabRowDefaults.Indicator(
+                    modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
+                    color = MaterialTheme.colorScheme.primary,
+                    height = 2.5.dp,
+                )
+            }
+        },
+        modifier = modifier,
     ) {
         imageWithText.forEachIndexed { index, item ->
-            Tab(selected = selectedTabIndex == index,
-                selectedContentColor = MaterialTheme.colorScheme.onBackground,
-                unselectedContentColor = inactiveColor,
+            val selected = selectedTabIndex == index
+            Tab(
+                selected = selected,
+                selectedContentColor = MaterialTheme.colorScheme.primary,
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 onClick = {
                     selectedTabIndex = index
                     onTabSelected(index)
-                }
+                },
             ) {
                 Icon(
-                    item.second,
+                    imageVector = item.second,
                     contentDescription = item.first,
-                    tint = if (selectedTabIndex == index)
-                        MaterialTheme.colorScheme.onBackground
-                    else
-                        inactiveColor,
                     modifier = Modifier
-                        .padding(10.dp)
-                        .size(20.dp)
+                        .padding(vertical = 12.dp)
+                        .size(22.dp),
                 )
             }
         }
     }
 }
-
 
 @ExperimentalFoundationApi
 @Composable
@@ -361,25 +373,23 @@ fun PostSection(
 ) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
-        modifier = modifier
-            .scale(1.01f)
+        contentPadding = PaddingValues(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier,
     ) {
-        items(posts) {
+        items(posts, key = { it.id }) { post ->
             KamelImage(
-                asyncPainterResource(it.postImage),
-                contentDescription = null,
+                resource = asyncPainterResource(post.postImage),
+                contentDescription = post.caption,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .aspectRatio(1f)
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.background
-                    )
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
                     .clickable {
-                        navController.navigate(
-                            "${NavigationItem.ViewPost.route}/${it.id}"
-                        )
-                    }
+                        navController.navigate("${NavigationItem.ViewPost.route}/${post.id}")
+                    },
             )
         }
     }

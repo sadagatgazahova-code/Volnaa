@@ -11,6 +11,21 @@ data class SessionRequest(
 )
 
 @Serializable
+data class RegisterRequest(
+    val username: String,
+    val password: String,
+    val displayName: String? = null,
+    val publicKey: String,
+)
+
+@Serializable
+data class LoginRequest(
+    val username: String,
+    val password: String,
+    val publicKey: String? = null,
+)
+
+@Serializable
 data class SessionResponse(
     val token: String,
     val userId: String,

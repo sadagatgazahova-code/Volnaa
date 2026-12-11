@@ -1,71 +1,64 @@
 package com.kaushalvasava.apps.instagram.ui.components
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material.BadgedBox
-import androidx.compose.material.BottomNavigation
-import androidx.compose.material.BottomNavigationItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.Painter
-import moe.tlaster.precompose.navigation.Navigator
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 
 data class BottomNavItem(
-    val name: String,
+    val label: String,
     val route: String,
-    val icon: Painter,
+    val icon: ImageVector,
+    val selectedIcon: ImageVector = icon,
     val badgeCount: Int = 0,
 )
 
 @Composable
 fun BottomNavigationBar(
     items: List<BottomNavItem>,
-    navController: Navigator,
+    currentRoute: String,
     modifier: Modifier = Modifier,
     onItemClick: (BottomNavItem) -> Unit,
 ) {
-    val backStackEntry = navController.currentEntry.collectAsState(items[0])
-    BottomNavigation(
+    NavigationBar(
         modifier = modifier,
-        backgroundColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 2.dp,
     ) {
-        val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant
         items.forEach { item ->
-            val selected = item.route == backStackEntry.value
-            BottomNavigationItem(
-                modifier = modifier.animateContentSize(
-                    animationSpec = tween(250)
-                ),
+            val selected = currentRoute == item.route || currentRoute.startsWith("${item.route}/")
+            NavigationBarItem(
                 selected = selected,
                 onClick = { onItemClick(item) },
-                selectedContentColor = MaterialTheme.colorScheme.primary,
-                unselectedContentColor = inactiveColor,
                 icon = {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (item.badgeCount > 0) {
-                            BadgedBox(badge = {
-                                Text(text = item.badgeCount.toString())
-                            }) {
-                                Icon(
-                                    painter = item.icon,
-                                    contentDescription = item.name
-                                )
-                            }
-                        } else {
-                            Icon(
-                                painter = item.icon,
-                                contentDescription = item.name
-                            )
-                        }
-                    }
-                })
+                    Icon(
+                        imageVector = if (selected) item.selectedIcon else item.icon,
+                        contentDescription = item.label,
+                    )
+                },
+                label = {
+                    Text(
+                        text = item.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                    )
+                },
+                alwaysShowLabel = true,
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+            )
         }
     }
 }

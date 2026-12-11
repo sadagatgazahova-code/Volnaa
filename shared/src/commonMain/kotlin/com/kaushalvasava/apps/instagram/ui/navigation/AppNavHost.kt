@@ -1,6 +1,7 @@
 package com.kaushalvasava.apps.instagram.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -21,12 +22,10 @@ import com.kaushalvasava.apps.instagram.ui.screen.TweetScreen
 import com.kaushalvasava.apps.instagram.ui.screen.UserFollowListScreen
 import com.kaushalvasava.apps.instagram.ui.screen.ViewPostScreen
 import com.kaushalvasava.apps.instagram.ui.screen.ViewStory
-import com.kaushalvasava.apps.instagram.util.AppConstants.MY_USER_ID
 import com.kaushalvasava.apps.instagram.viewmodel.HomeViewModel
 import moe.tlaster.precompose.navigation.NavHost
 import moe.tlaster.precompose.navigation.Navigator
 import moe.tlaster.precompose.navigation.path
-import moe.tlaster.precompose.navigation.rememberNavigator
 import moe.tlaster.precompose.navigation.transition.NavTransition
 
 @Composable
@@ -35,16 +34,17 @@ fun AppNavHost(
     navController: Navigator,
     modifier: Modifier = Modifier,
 ) {
-
     var isSplashScreenFinished by rememberSaveable {
         mutableStateOf(false)
     }
+    val activeUserId by homeViewModel.currentUserId.collectAsState()
+
     NavHost(
         navigator = navController,
         navTransition = NavTransition(),
         modifier = modifier,
         initialRoute = if (isSplashScreenFinished) {
-            NavigationItem.Home.route
+            NavigationItem.ChatList.route
         } else {
             NavigationItem.Splash.route
         }
@@ -54,8 +54,8 @@ fun AppNavHost(
             navTransition = NavTransition()
         ) {
             SplashScreen {
-                navController.navigate(NavigationItem.Home.route)
                 isSplashScreenFinished = true
+                navController.navigate(NavigationItem.ChatList.route)
             }
         }
         scene(
@@ -79,9 +79,7 @@ fun AppNavHost(
         ) {
             TweetListScreen(homeViewModel, navController)
         }
-        scene(
-            "${NavigationItem.Tweet.route}/{tweetId}"
-        ) {
+        scene("${NavigationItem.Tweet.route}/{tweetId}") {
             val tweetId = it.path<String>("tweetId")
             tweetId?.let { id ->
                 TweetScreen(id, homeViewModel, navController)
@@ -96,11 +94,9 @@ fun AppNavHost(
         scene(NavigationItem.ChatList.route) {
             ChatListScreen(homeViewModel, navController = navController)
         }
-        scene(
-            "${NavigationItem.Followers.route}/{isFollowing}/{userId}"
-        ) {
+        scene("${NavigationItem.Followers.route}/{isFollowing}/{userId}") {
             val isFollower = it.path<Boolean>("isFollowing") ?: false
-            val userId = it.path<String>("userId") ?: MY_USER_ID
+            val userId = it.path<String>("userId") ?: activeUserId
             UserFollowListScreen(
                 homeViewModel = homeViewModel,
                 isFollowing = isFollower,
@@ -109,15 +105,13 @@ fun AppNavHost(
             )
         }
         scene("${NavigationItem.Chat.route}/{userId}") {
-            val userId = it.path<String>("userId") ?: "userid"
+            val userId = it.path<String>("userId") ?: activeUserId
             ChatScreen(userId, homeViewModel = homeViewModel, navController = navController)
         }
-        scene(
-            "${NavigationItem.Profile.route}/{userid}"
-        ) {
+        scene("${NavigationItem.Profile.route}/{userid}") {
             val userId = it.path<String>("userid")
             ProfileScreen(
-                userId = userId ?: MY_USER_ID,
+                userId = userId ?: activeUserId,
                 homeViewModel = homeViewModel,
                 navController = navController
             )

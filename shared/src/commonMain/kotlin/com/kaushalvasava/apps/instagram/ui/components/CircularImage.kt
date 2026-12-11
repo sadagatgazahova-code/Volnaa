@@ -1,33 +1,30 @@
 package com.kaushalvasava.apps.instagram.ui.components
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kaushalvasava.apps.instagram.ui.theme.VolnaColors
 import io.kamel.image.KamelImage
 import io.kamel.image.asyncPainterResource
 
@@ -35,69 +32,86 @@ import io.kamel.image.asyncPainterResource
 fun CircularImage(
     modifier: Modifier = Modifier,
     imageUrl: String,
-    imageSize: Dp = 75.dp,
+    imageSize: Dp = 68.dp,
     isBorderVisible: Boolean = false,
     isNameVisible: Boolean = false,
     name: String? = null,
     isAnimated: Boolean = false,
     contentScale: ContentScale = ContentScale.Crop,
-    width: Dp = 3.dp,
+    width: Dp = 2.5.dp,
 ) {
-    val borderWidth by remember(key1 = isBorderVisible) {
-        mutableStateOf(if (isBorderVisible) width else 0.dp)
-    }
-    val brush = if (isBorderVisible) {
-        Brush.linearGradient(listOf(Color(0xFF1565C0), Color(0xFF38BDF8)))
-    } else {
-        Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
-    }
+    val borderBrush = Brush.linearGradient(
+        listOf(VolnaColors.DeepBlue, VolnaColors.OceanBlue, VolnaColors.SkyBlue)
+    )
+    val initial = name?.trim()?.firstOrNull()?.uppercase() ?: "В"
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        val alpha = if (isAnimated) {
-            val infiniteTransition = rememberInfiniteTransition(label = "image")
-            val alpha by infiniteTransition.animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = keyframes {
-                        durationMillis = 1000
-                        0.7f at 500
-                        0.9f at 800
-                    },
-                    repeatMode = RepeatMode.Reverse
-                ), label = "alpha"
-            )
-            alpha
-        } else {
-            1f
-        }
-        KamelImage(
-            resource =   asyncPainterResource(imageUrl),
-            contentDescription = null,
-            contentScale = contentScale,
-            modifier = modifier
-                .alpha(alpha)
-                .size(imageSize)
+        val ringModifier = if (isBorderVisible) {
+            Modifier
+                .size(imageSize + 6.dp)
                 .clip(CircleShape)
-                .border(
-                    width = borderWidth,
-                    shape = CircleShape,
-                    brush = brush
+                .border(width = width, brush = borderBrush, shape = CircleShape)
+                .padding(3.dp)
+        } else {
+            Modifier.size(imageSize)
+        }
+
+        Box(
+            modifier = modifier
+                .then(ringModifier)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (imageUrl.isBlank()) {
+                AvatarFallback(initial = initial)
+            } else {
+                KamelImage(
+                    resource = asyncPainterResource(imageUrl),
+                    contentDescription = name,
+                    contentScale = contentScale,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape),
+                    onLoading = { _ -> AvatarFallback(initial = initial) },
+                    onFailure = { _ -> AvatarFallback(initial = initial) },
                 )
-                .align(Alignment.CenterHorizontally),
-        )
-        if (isNameVisible && name.isNullOrEmpty().not()) {
+            }
+        }
+
+        if (isNameVisible && !name.isNullOrEmpty()) {
             Text(
-                name!!,
-                style = TextStyle(fontSize = 12.sp),
+                text = name,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 8.dp)
+                modifier = Modifier
+                    .widthIn(max = imageSize + 14.dp)
+                    .padding(top = 6.dp),
             )
         }
     }
 }
 
-
-
+@Composable
+private fun AvatarFallback(initial: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.linearGradient(
+                    listOf(VolnaColors.PrimaryBlue, VolnaColors.SkyBlue)
+                )
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = initial,
+            color = Color.White,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
