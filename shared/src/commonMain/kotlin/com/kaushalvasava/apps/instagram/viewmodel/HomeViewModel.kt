@@ -118,15 +118,15 @@ class HomeViewModel : ViewModel() {
     private fun bootstrapAndLoad() {
         viewModelScope.launch {
             ensureSession()
-            getUsers()
-            getPosts()
-            getStories()
-            getNotifications()
         }
+        getUsers()
+        getPosts()
+        getStories()
+        getNotifications()
     }
 
-    private suspend fun ensureSession(): Boolean {
-        if (KtorModule.sessionToken.value != null) return true
+    private suspend fun ensureSession(forceRefresh: Boolean = false): Boolean {
+        if (!forceRefresh && KtorModule.sessionToken.value != null) return true
         return try {
             homeRepo.establishSession(
                 userId = _currentUserId.value,
@@ -142,7 +142,6 @@ class HomeViewModel : ViewModel() {
 
     fun updateServerUrl(rawUrl: String) {
         KtorModule.updateServerUrl(rawUrl)
-        KtorModule.sessionToken.value = null
         _isConnected.value = false
         retryAll()
     }
@@ -316,7 +315,15 @@ class HomeViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 ensureSession()
-                val encrypted = homeRepo.getChatMessages(peerId)
+                val encrypted = try {
+                    homeRepo.getChatMessages(peerId)
+                } catch (e: ClientRequestException) {
+                    if (e.response.status.value == 401 && ensureSession(forceRefresh = true)) {
+                        homeRepo.getChatMessages(peerId)
+                    } else {
+                        throw e
+                    }
+                }
                 val decrypted = encrypted.mapNotNull { decryptChatMessage(it) }
                 if (decrypted.isNotEmpty() || !_chatMessages.value.containsKey(peerId)) {
                     _chatMessages.value = _chatMessages.value + (peerId to decrypted)
@@ -355,14 +362,20 @@ class HomeViewModel : ViewModel() {
                 val aad = "$me:$peerId".encodeToByteArray()
                 val recipientEnv = VolnaCrypto.sealMessage(trimmed, peerPubKey, aad)
                 val senderEnv = VolnaCrypto.sealMessage(trimmed, identityKeys.publicKey, aad)
-
-                homeRepo.sendEncryptedMessage(
-                    peerId = peerId,
-                    request = SendEncryptedMessageRequest(
-                        recipientEnvelope = recipientEnv,
-                        senderEnvelope = senderEnv,
-                    )
+                val req = SendEncryptedMessageRequest(
+                    recipientEnvelope = recipientEnv,
+                    senderEnvelope = senderEnv,
                 )
+
+                try {
+                    homeRepo.sendEncryptedMessage(peerId = peerId, request = req)
+                } catch (e: ClientRequestException) {
+                    if (e.response.status.value == 401 && ensureSession(forceRefresh = true)) {
+                        homeRepo.sendEncryptedMessage(peerId = peerId, request = req)
+                    } else {
+                        throw e
+                    }
+                }
                 _isConnected.value = true
                 loadChat(peerId)
             } catch (_: Throwable) {
@@ -394,18 +407,24 @@ class HomeViewModel : ViewModel() {
     }
 
     private fun formatFriendlyError(error: Throwable, isAuth: Boolean = false): String {
+        val url = KtorModule.serverBaseUrl.value
         return when (error) {
-            is HttpRequestTimeoutException -> "Превышено время ожидания сервера (${KtorModule.serverBaseUrl.value})"
+            is HttpRequestTimeoutException -> "Таймаут подключения к $url"
             is ClientRequestException -> when (error.response.status.value) {
                 401 -> if (isAuth) "Неверный логин или пароль" else "Требуется авторизация"
                 403 -> "Аккаунт защищён паролем — войдите через логин"
                 409 -> "Пользователь с таким логином уже существует"
                 400 -> "Проверьте корректность введённых данных"
-                else -> "Ошибка сервера (${error.response.status.value})"
+                else -> "Ошибка сервера (${error.response.status.value}) — $url"
             }
             else -> {
+                val typeName = error::class.simpleName ?: "NetworkError"
                 val detail = error.message?.take(120)?.takeIf { it.isNotBlank() }
-                if (detail != null) "Нет связи с сервером: $detail" else "Нет связи с сервером"
+                if (detail != null) {
+                    "Нет связи с $url ($typeName: $detail)"
+                } else {
+                    "Нет связи с $url ($typeName)"
+                }
             }
         }
     }

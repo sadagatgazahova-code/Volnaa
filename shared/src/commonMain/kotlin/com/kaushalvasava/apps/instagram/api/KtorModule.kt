@@ -3,6 +3,7 @@ package com.kaushalvasava.apps.instagram.api
 import com.kaushalvasava.apps.instagram.crypto.VolnaPrefs
 import com.kaushalvasava.apps.instagram.crypto.defaultServerBaseUrl
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
@@ -13,13 +14,26 @@ import kotlinx.serialization.json.Json
 class KtorModule {
     companion object {
         private const val PREF_SERVER_URL = "server_base_url"
+        private const val PREF_SESSION_TOKEN = "session_bearer_token"
 
         val DEFAULT_BASE_URL: String
             get() = defaultServerBaseUrl().trimEnd('/')
 
-        val sessionToken = MutableStateFlow<String?>(null)
+        val sessionToken = MutableStateFlow(
+            VolnaPrefs.getString(PREF_SESSION_TOKEN)?.takeIf { it.isNotBlank() }
+        )
 
         val serverBaseUrl = MutableStateFlow(loadInitialServerUrl())
+
+        fun setSessionToken(token: String?) {
+            val clean = token?.takeIf { it.isNotBlank() }
+            sessionToken.value = clean
+            if (clean == null) {
+                VolnaPrefs.remove(PREF_SESSION_TOKEN)
+            } else {
+                VolnaPrefs.putString(PREF_SESSION_TOKEN, clean)
+            }
+        }
 
         private fun loadInitialServerUrl(): String {
             val saved = VolnaPrefs.getString(PREF_SERVER_URL)?.trim()?.trimEnd('/')
@@ -40,15 +54,16 @@ class KtorModule {
             }
             VolnaPrefs.putString(PREF_SERVER_URL, normalized)
             serverBaseUrl.value = normalized
+            setSessionToken(null)
             return normalized
         }
 
         val httpClient = HttpClient {
             expectSuccess = true
             install(HttpTimeout) {
-                connectTimeoutMillis = 10_000
-                requestTimeoutMillis = 15_000
-                socketTimeoutMillis = 15_000
+                connectTimeoutMillis = 12_000
+                requestTimeoutMillis = 20_000
+                socketTimeoutMillis = 20_000
             }
             install(ContentNegotiation) {
                 json(
@@ -72,7 +87,7 @@ class KtorModule {
             for (attempt in 1..attempts) {
                 try {
                     return block(attempt)
-                } catch (e: io.ktor.client.plugins.ClientRequestException) {
+                } catch (e: ClientRequestException) {
                     throw e
                 } catch (t: Throwable) {
                     lastError = t

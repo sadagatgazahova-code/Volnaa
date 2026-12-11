@@ -23,102 +23,98 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 
 class InstagramApiImpl : InstagramApi {
-    private fun HttpRequestBuilder.applyVolnaHeaders(attempt: Int, includeAuth: Boolean = true) {
+    private fun HttpRequestBuilder.applyVolnaHeaders(includeAuth: Boolean = true) {
         if (includeAuth) {
             KtorModule.sessionToken.value?.let {
                 header(HttpHeaders.Authorization, "Bearer $it")
             }
         }
-        // Force fresh TCP socket on retries to recover cleanly from stale keep-alive / empty replies.
-        if (attempt > 1) {
-            header(HttpHeaders.Connection, "close")
-        }
     }
 
     override suspend fun establishSession(request: SessionRequest): SessionResponse {
-        val response: SessionResponse = KtorModule.withRetry { attempt ->
+        val response: SessionResponse = KtorModule.withRetry {
             KtorModule.httpClient.post("${AppConstants.BASE_URL}/auth/session") {
-                applyVolnaHeaders(attempt, includeAuth = false)
+                applyVolnaHeaders(includeAuth = false)
                 contentType(ContentType.Application.Json)
                 setBody(request)
             }.body()
         }
-        KtorModule.sessionToken.value = response.token
+        KtorModule.setSessionToken(response.token)
         return response
     }
 
     override suspend fun register(request: RegisterRequest): SessionResponse {
-        val response: SessionResponse = KtorModule.withRetry(attempts = 2) { attempt ->
+        val response: SessionResponse = KtorModule.withRetry(attempts = 2) {
             KtorModule.httpClient.post("${AppConstants.BASE_URL}/auth/register") {
-                applyVolnaHeaders(attempt, includeAuth = false)
+                applyVolnaHeaders(includeAuth = false)
                 contentType(ContentType.Application.Json)
                 setBody(request)
             }.body()
         }
-        KtorModule.sessionToken.value = response.token
+        KtorModule.setSessionToken(response.token)
         return response
     }
 
     override suspend fun login(request: LoginRequest): SessionResponse {
-        val response: SessionResponse = KtorModule.withRetry(attempts = 2) { attempt ->
+        val response: SessionResponse = KtorModule.withRetry(attempts = 2) {
             KtorModule.httpClient.post("${AppConstants.BASE_URL}/auth/login") {
-                applyVolnaHeaders(attempt, includeAuth = false)
+                applyVolnaHeaders(includeAuth = false)
                 contentType(ContentType.Application.Json)
                 setBody(request)
             }.body()
         }
-        KtorModule.sessionToken.value = response.token
+        KtorModule.setSessionToken(response.token)
         return response
     }
 
     override suspend fun logout() {
         try {
             KtorModule.httpClient.post("${AppConstants.BASE_URL}/auth/logout") {
-                applyVolnaHeaders(attempt = 1, includeAuth = true)
+                applyVolnaHeaders(includeAuth = true)
             }
         } catch (_: Throwable) {
             // Clear token locally regardless of network reachability.
         } finally {
-            KtorModule.sessionToken.value = null
+            KtorModule.setSessionToken(null)
         }
     }
 
     override suspend fun getUsers(): BaseResponse<User> {
-        return KtorModule.withRetry { attempt ->
+        return KtorModule.withRetry {
             KtorModule.httpClient.get("${AppConstants.BASE_URL}/users") {
-                applyVolnaHeaders(attempt)
+                applyVolnaHeaders()
             }.body()
         }
     }
 
     override suspend fun getPosts(): BaseResponse<Post> {
-        return KtorModule.withRetry { attempt ->
+        return KtorModule.withRetry {
             KtorModule.httpClient.get("${AppConstants.BASE_URL}/posts") {
-                applyVolnaHeaders(attempt)
+                applyVolnaHeaders()
             }.body()
         }
     }
 
     override suspend fun getStories(): BaseResponse<Story> {
-        return KtorModule.withRetry { attempt ->
+        return KtorModule.withRetry {
             KtorModule.httpClient.get("${AppConstants.BASE_URL}/stories") {
-                applyVolnaHeaders(attempt)
+                applyVolnaHeaders()
             }.body()
         }
     }
 
     override suspend fun getNotifications(): BaseResponse<Notification> {
-        return KtorModule.withRetry { attempt ->
+        return KtorModule.withRetry {
             KtorModule.httpClient.get("${AppConstants.BASE_URL}/notifications") {
-                applyVolnaHeaders(attempt)
+                applyVolnaHeaders()
             }.body()
         }
     }
 
     override suspend fun getChatMessages(peerId: String): BaseResponse<EncryptedChatMessage> {
-        return KtorModule.withRetry { attempt ->
+        return KtorModule.withRetry {
             KtorModule.httpClient.get("${AppConstants.BASE_URL}/chats/$peerId/messages") {
-                applyVolnaHeaders(attempt)
+                applyVolnaHeaders()
             }.body()
         }
     }
@@ -127,9 +123,9 @@ class InstagramApiImpl : InstagramApi {
         peerId: String,
         request: SendEncryptedMessageRequest,
     ): EncryptedChatMessage {
-        return KtorModule.withRetry { attempt ->
+        return KtorModule.withRetry {
             KtorModule.httpClient.post("${AppConstants.BASE_URL}/chats/$peerId/messages") {
-                applyVolnaHeaders(attempt)
+                applyVolnaHeaders()
                 contentType(ContentType.Application.Json)
                 setBody(request)
             }.body()
