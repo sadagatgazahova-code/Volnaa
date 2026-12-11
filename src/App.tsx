@@ -37,7 +37,7 @@ export default function App() {
           <div className="rounded-2xl bg-[#F0F7FF] p-4">
             <div className="font-medium text-[#0A4DA2]">Сервер Rust</div>
             <p className="mt-1 text-xs text-[#5A7696]">
-              1 бинарник, 1 порт (:8080), VolnaDB 512 МБ в файл
+              1 бинарник, 1 порт (e1.aurorix.net:20833), VolnaDB 512 МБ в файл
             </p>
           </div>
           <div className="rounded-2xl bg-[#F0F7FF] p-4">

@@ -10,4 +10,4 @@ actual fun secureRandomBytes(size: Int): ByteArray {
     return out
 }
 
-actual fun defaultServerBaseUrl(): String = "http://10.0.2.2:8080/api"
+actual fun defaultServerBaseUrl(): String = "http://e1.aurorix.net:20833/api"

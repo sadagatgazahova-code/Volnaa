@@ -42,10 +42,25 @@ struct AppState {
 
 #[tokio::main]
 async fn main() {
-    let addr_str = std::env::var("VOLNA_ADDR").unwrap_or_else(|_| {
-        let port = std::env::var("PORT").unwrap_or_else(|_| "8080".to_string());
-        format!("0.0.0.0:{}", port)
-    });
+    let mut cli_port: Option<String> = None;
+    let mut cli_addr: Option<String> = None;
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--port" | "-p" => cli_port = args.next(),
+            "--addr" | "-a" => cli_addr = args.next(),
+            _ => {}
+        }
+    }
+
+    let addr_str = cli_addr
+        .or_else(|| std::env::var("VOLNA_ADDR").ok())
+        .unwrap_or_else(|| {
+            let port = cli_port
+                .or_else(|| std::env::var("VOLNA_PORT").ok())
+                .unwrap_or_else(|| "20833".to_string());
+            format!("0.0.0.0:{}", port)
+        });
     let db_path = std::env::var("VOLNA_DB_PATH").unwrap_or_else(|_| "data/volna.vdb".to_string());
     let max_mb: usize = std::env::var("VOLNA_DB_MAX_MB")
         .ok()
