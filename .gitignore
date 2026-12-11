@@ -1,0 +1,24 @@
+# Build artifacts
+node_modules/
+dist/
+backend/target/
+data/
+*.vdb
+*.vdb.tmp
+
+# Gradle / Kotlin Multiplatform / Android / iOS
+.gradle/
+build/
+**/build/
+local.properties
+*.iml
+.idea/
+.kotlin/
+iosApp/Pods/
+iosApp/iosApp.xcworkspace/xcuserdata/
+iosApp/iosApp.xcodeproj/xcuserdata/
+
+# Misc
+.DS_Store
+.playwright-cli/
+.env

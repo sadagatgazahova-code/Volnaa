@@ -1,0 +1,6 @@
+{
+  "name": "Волна",
+  "description": "Минималистичный кроссплатформенный мессенджер (Kotlin Multiplatform + однобинарный Rust-бэкенд и VolnaDB 512 МБ).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

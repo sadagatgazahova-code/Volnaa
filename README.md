@@ -1,11 +1,28 @@
-<div align="center">
+# Волна
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Минималистичный кроссплатформенный мессенджер на базе Kotlin Multiplatform (форк `XPhotogram_KMP`) с собственным однобинарным бэкендом на Rust и встроенной файловой базой данных **VolnaDB** (512 МБ RAM + мгновенная запись в файл).
 
-  <h1>Built with AI Studio</h2>
+## Структура репозитория
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- `shared/`, `androidApp/`, `desktopApp/`, `iosApp/` — клиент **Волна** (Kotlin Multiplatform + Compose Multiplatform, сине-голубая палитра, клиентское E2EE X25519 + ChaCha20-Poly1305 с выравниванием пакетов по 256 байт, `FLAG_SECURE` на Android).
+- `backend/` — однобинарный сервер `volna-server` на Rust (HTTP REST + WebSocket на одном порту `:8080`, Argon2id, нулевое логирование IP, встроенная база **VolnaDB** с бюджетом 512 МБ и немедленной синхронизацией WAL-фреймов в `volna.vdb` с опциональным шифрованием диска `VOLNA_DB_KEY`).
+- `.github/workflows/volna-builder.yml` — автоматическая сборка в GitHub Actions:
+  - `volna-server-linux-x86_64` (один бинарник Rust)
+  - `volna-android-apk` (Android APK)
+  - `volna-desktop-*` (Linux / Windows / macOS)
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Быстрый запуск сервера (1 бинарник, 1 порт)
 
-</div>
+```bash
+cd backend
+cargo build --release
+VOLNA_DB_MAX_MB=512 VOLNA_DB_PATH=data/volna.vdb PORT=8080 ./target/release/volna-server
+```
+
+Для шифрования файла базы данных на диске задайте `VOLNA_DB_KEY`.
+
+## Сборка через GitHub Actions
+
+1. Запушьте репозиторий в GitHub (`git push origin main`).
+2. Откройте вкладку **Actions -> Volna Builder** — автоматически соберутся серверный бинарник, Android APK и Desktop-сборки.
+3. При пуше тега `v1.0.0` автоматически создаётся GitHub Release со всеми артефактами.
